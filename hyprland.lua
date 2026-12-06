@@ -59,8 +59,9 @@ hl.on("hyprland.start", function()
     -- hl.exec_cmd(terminal)
     -- hl.exec_cmd("nm-applet")
     hl.exec_cmd("vicinae server")
-    hl.exec_cmd("waybar")
+    -- hl.exec_cmd("waybar")
     hl.exec_cmd("swaync")
+    hl.exec_cmd("flatpak run com.github.wwmm.easyeffects --service-mode --hide-window")
     hl.exec_cmd("hyprpaper") -- TODO: replace with swww
     hl.exec_cmd("kdeconnectd")
 end)
@@ -206,8 +207,6 @@ hl.window_rule({
 -- See https://wiki.hypr.land/Configuring/Layouts/Dwindle-Layout/ for more
 hl.config({
     dwindle = {
-        preserve_split = true, -- You probably want this
-        smart_split = true,
         smart_resizing = true,
     },
 })
@@ -318,20 +317,39 @@ for i = 1, 10 do
     hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
 
+--hl.bind(mainMod .. "+ TAB", hl.plugin.gloview.toggle)
+--hl.bind(mainMod .. "+ SHIFT + TAB", hl.plugin.gloview.desktop)
+--hl.bind(mainMod .. "+ CTRL + TAB", hl.plugin.gloview.allworkspaces)
+
 -- Example special workspace (scratchpad)
 -- hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("magic"))
 -- hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
 --
--- TELEGRAM
+-- TELEGRAM & Spotify
 --
 local TELEGRAM_CLASS = "telegram-desktop_telegram-desktop"
 local TELEGRAM_SPECIAL = "special:telegram"
+local SPOTIFY_SPECIAL = "special:spotify"
 
-hl.workspace_rule({
-    workspace = TELEGRAM_SPECIAL,
-    on_created_empty = "telegram-desktop",
-})
+local workspace_programs = {
+    [TELEGRAM_SPECIAL] = "telegram-desktop",
+    [SPOTIFY_SPECIAL] =
+    "/opt/google/chrome/google-chrome --profile-directory=Default --app-id=pjibgclleladliembfgfagdaldikeohf",
+}
+
+hl.on("workspace.created", function(ws)
+    if not ws.is_empty then
+        return
+    end
+
+    local cmd = workspace_programs[ws.name]
+    if cmd then
+        hl.exec_cmd(cmd, {
+            workspace = ws.name .. " silent",
+        })
+    end
+end)
 
 -- Telegram scratchpad window rule.
 hl.window_rule({
@@ -357,14 +375,6 @@ hl.window_rule({
     },
 })
 
-hl.bind(mainMod .. "+ T", hl.dsp.workspace.toggle_special("telegram"))
-
--- SPOTIFY
-hl.workspace_rule({
-    workspace = "special:spotify",
-    on_created_empty =
-    "/opt/google/chrome/google-chrome --profile-directory=Default --app-id=pjibgclleladliembfgfagdaldikeohf"
-})
 hl.window_rule({
     match = { initial_title = "Spotify" },
     workspace = "special:spotify",
@@ -374,6 +384,8 @@ hl.window_rule({
         "monitor_h * 0.68",
     }
 })
+
+hl.bind(mainMod .. "+ T", hl.dsp.workspace.toggle_special("telegram"))
 hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("spotify"))
 -- END SPOTIFY
 
@@ -393,16 +405,18 @@ hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Laptop multimedia keys for volume and LCD brightness
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("swayosd-client --output-volume +5 --max-volume 100"),
     { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("swayosd-client --output-volume -5"),
     { locked = true, repeating = true })
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("swayosd-client --output-volume mute-toggle"),
+    { locked = true })
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"),
+    { locked = true })
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("swayosd-client --brightness +5 --min-brightness 1"),
     { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("swayosd-client --brightness -5 --min-brightness 1"),
     { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
 
 -- Requires playerctl
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
