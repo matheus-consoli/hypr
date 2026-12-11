@@ -14,7 +14,6 @@ local scratchpads = {
 		height = 0.85,
 		x = 0.15,
 		y = 0.075,
-		focus_on_activate = false,
 	},
 	{
 		id = "chatgpt",
@@ -49,14 +48,14 @@ local scratchpads = {
 		x = 0.02,
 		y = 0.10,
 		initial_move = { "window_w * 0.02", "window_h * 0.13" },
-		focus_on_activate = false,
 		stay_focused = false,
 	},
 	{
 		id = "spotify",
 		command = "/opt/google/chrome/google-chrome --profile-directory=Default --app-id=pjibgclleladliembfgfagdaldikeohf",
 		key = "S",
-		match = { initial_title = "Spotify" },
+		match = { class = "^chrome-pjibgclleladliembfgfagdaldikeohf-Default$" },
+		rule_name = "spotify-scratchpad",
 		width = 0.60,
 		height = 0.68,
 		x = 0.20,
@@ -102,7 +101,10 @@ local function launch_or_toggle(pad, workspace, background)
 	end
 	launching[workspace] = os.time()
 	if not background then
-		hl.dispatch(hl.dsp.workspace.toggle_special(pad.id))
+		local active = hl.get_active_special_workspace()
+		if not active or active.name ~= workspace then
+			hl.dispatch(hl.dsp.workspace.toggle_special(pad.id))
+		end
 	end
 	hl.exec_cmd(pad.command, { workspace = workspace .. " silent" })
 end
@@ -121,37 +123,24 @@ for _, pad in ipairs(scratchpads) do
 	hl.window_rule({
 		name = pad.rule_name,
 		match = pad.match,
-		workspace = workspace .. (pad.background_key and " silent" or ""),
+		workspace = workspace .. " silent",
 		float = true,
-		focus_on_activate = pad.focus_on_activate,
+		focus_on_activate = false,
 		stay_focused = pad.stay_focused,
 		no_blur = pad.no_blur,
 		size = { "monitor_w * " .. pad.width, "monitor_h * " .. pad.height },
 		move = move,
 	})
+	-- Use one launch path and the same repeated-press guard for every scratchpad.
+	hl.bind(settings.mod .. " + " .. pad.key, function()
+		launch_or_toggle(pad, workspace, false)
+	end, { description = "Toggle " .. pad.id .. " scratchpad" })
 	if pad.background_key then
-		hl.bind(settings.mod .. " + " .. pad.key, function()
-			launch_or_toggle(pad, workspace, false)
-		end, { description = "Toggle " .. pad.id .. " scratchpad" })
 		hl.bind(pad.background_key, function()
 			launch_or_toggle(pad, workspace, true)
 		end, { description = "Start Meetily hidden, then show/hide its scratchpad" })
-	else
-		hl.bind(settings.mod .. " + " .. pad.key, hl.dsp.workspace.toggle_special(pad.id), {
-			description = "Toggle " .. pad.id .. " scratchpad",
-		})
 	end
 end
-
-hl.on("workspace.created", function(ws)
-	if not ws.is_empty then
-		return
-	end
-	local pad = by_workspace[ws.name]
-	if pad and not pad.background_key then
-		hl.exec_cmd(pad.command, { workspace = ws.name .. " silent" })
-	end
-end)
 
 hl.on("workspace.special_active", function(ws, monitor)
 	if not ws or not monitor then
@@ -176,7 +165,10 @@ hl.on("workspace.special_active", function(ws, monitor)
 
 		local width = current_monitor.size.width / current_monitor.scale
 		local height = current_monitor.size.height / current_monitor.scale
-		for _, window in ipairs(hl.get_workspace_windows(workspace_name)) do
+		local windows = hl.get_workspace_windows(workspace_name)
+		-- Leave multi-window pads alone rather than stacking every dialog on one rectangle.
+		if #windows ~= 1 then return end
+		for _, window in ipairs(windows) do
 			if window.mapped and window.floating then
 				hl.dispatch(hl.dsp.window.resize({
 					window = window,
@@ -194,23 +186,3 @@ hl.on("workspace.special_active", function(ws, monitor)
 		end
 	end, { timeout = 1, type = "oneshot" })
 end)
-
--- Special-workspace backdrop blur is global; suppress it while the terminal
--- scratchpad is visible, including grain, then restore both for other scratchpads.
-local special_blur_enabled
-local function update_special_blur()
-	local enabled = true
-	for _, monitor in ipairs(hl.get_monitors()) do
-		local workspace = monitor.active_special_workspace
-		if workspace and workspace.name == "special:terminal" then
-			enabled = false
-			break
-		end
-	end
-	if enabled ~= special_blur_enabled then
-		special_blur_enabled = enabled
-		hl.config({ decoration = { blur = { special = enabled, noise = enabled and 0.035 or 0 } } })
-	end
-end
-hl.on("workspace.special_active", update_special_blur)
-update_special_blur()

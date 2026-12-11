@@ -1,21 +1,11 @@
 local settings = require("settings")
 
-hl.bind(settings.mod .. " + P", hl.dsp.exec_cmd("vicinae toggle"), { description = "Toggle Vicinae" })
+-- One shortcut per action; Vicinae also evaluates expressions in its search.
+hl.bind(settings.mod .. " + P", hl.dsp.exec_cmd(settings.launcher), { description = "Toggle launcher" })
 hl.bind(
-	settings.mod .. " + SHIFT + C",
+	settings.mod .. " + V",
 	hl.dsp.exec_cmd("vicinae deeplink vicinae://launch/clipboard/history"),
 	{ description = "Open clipboard history" }
-)
--- Vicinae evaluates expressions directly in its root search field.
-hl.bind(
-	settings.mod .. " + SHIFT + V",
-	hl.dsp.exec_cmd("vicinae deeplink vicinae://launch/clipboard/history"),
-	{ description = "Open clipboard history" }
-)
-hl.bind(
-	settings.mod .. " + SHIFT + P",
-	hl.dsp.exec_cmd([[vicinae open --query ""]]),
-	{ description = "Open Vicinae calculator (type an expression)" }
 )
 hl.bind(settings.mod .. " + ALT + L", hl.dsp.exec_cmd(settings.little_zen), { description = "Open Little Zen" })
 
@@ -44,19 +34,48 @@ end, {
 hl.bind(settings.mod .. " + return", hl.dsp.exec_cmd(settings.terminal), { description = "Open terminal" })
 hl.bind(settings.mod .. " + C", hl.dsp.window.close(), { description = "Close window" })
 hl.bind(
-	settings.mod .. " + M",
-	hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"),
-	{ description = "Open logout menu" }
+	settings.mod .. " + CTRL + SHIFT + M",
+	hl.dsp.exec_cmd("hyprshutdown"),
+	{ description = "Log out (close applications)" }
 )
+hl.bind(settings.mod .. " + L", hl.dsp.exec_cmd(settings.lock), { description = "Lock session" })
 hl.bind(settings.mod .. " + E", hl.dsp.exec_cmd(settings.file_manager), { description = "Open file manager" })
-hl.bind(settings.mod .. " + V", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
-hl.bind(settings.mod .. " + J", hl.dsp.layout("togglesplit"), { description = "Toggle split direction" }) -- dwindle only
+hl.bind(settings.mod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }), { description = "Toggle fullscreen" })
+hl.bind(settings.mod .. " + space", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
 
--- Move focus with settings.mod + arrow keys
-hl.bind(settings.mod .. " + left", hl.dsp.focus({ direction = "left" }), { description = "Focus left" })
-hl.bind(settings.mod .. " + right", hl.dsp.focus({ direction = "right" }), { description = "Focus right" })
-hl.bind(settings.mod .. " + up", hl.dsp.focus({ direction = "up" }), { description = "Focus up" })
-hl.bind(settings.mod .. " + down", hl.dsp.focus({ direction = "down" }), { description = "Focus down" })
+-- Arrows focus; Shift moves; Ctrl resizes. The same directions work tiled or floating.
+local directions = {
+	{ key = "left", x = -1, y = 0 },
+	{ key = "right", x = 1, y = 0 },
+	{ key = "up", x = 0, y = -1 },
+	{ key = "down", x = 0, y = 1 },
+}
+for _, direction in ipairs(directions) do
+	hl.bind(settings.mod .. " + " .. direction.key, hl.dsp.focus({ direction = direction.key }), {
+		description = "Focus " .. direction.key,
+		repeating = true,
+	})
+	hl.bind(settings.mod .. " + SHIFT + " .. direction.key, function()
+		local window = hl.get_active_window()
+		if not window then return end
+		if window.floating then
+			hl.dispatch(hl.dsp.window.move({
+				x = direction.x * settings.resize_step,
+				y = direction.y * settings.resize_step,
+				relative = true,
+			}))
+		else
+			hl.dispatch(hl.dsp.window.move({ direction = direction.key }))
+		end
+	end, { description = "Move window " .. direction.key, repeating = true })
+	hl.bind(settings.mod .. " + CTRL + " .. direction.key, hl.dsp.window.resize({
+		x = direction.x * settings.resize_step,
+		y = direction.y * settings.resize_step,
+		relative = true,
+	}), { description = "Resize window " .. direction.key, repeating = true })
+end
+hl.bind(settings.mod .. " + Tab", hl.dsp.window.cycle_next({ next = true }), { description = "Focus next window" })
+hl.bind(settings.mod .. " + SHIFT + Tab", hl.dsp.window.cycle_next({ next = false }), { description = "Focus previous window" })
 
 -- Switch workspaces with settings.mod + [0-9]
 -- Move active window to a workspace with settings.mod + SHIFT + [0-9]
@@ -69,17 +88,10 @@ for i = 1, 10 do
 	)
 	hl.bind(
 		settings.mod .. " + SHIFT + " .. key,
-		hl.dsp.window.move({ workspace = i }),
+		hl.dsp.window.move({ workspace = i, follow = false }),
 		{ description = "Move window to workspace " .. i }
 	)
 end
-
-hl.bind(settings.mod .. " + space", function()
-	hl.dispatch(hl.dsp.window.fullscreen({ action = "toggle" }))
-end, { description = "Toggle fullscreen" })
-hl.bind(settings.mod .. " + f", function()
-	hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
-end, { description = "Toggle floating" })
 
 -- Scroll through existing workspaces with settings.mod + scroll
 hl.bind(settings.mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
@@ -108,7 +120,7 @@ hl.bind(
 )
 hl.bind(
 	"XF86AudioMicMute",
-	hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"),
+	hl.dsp.exec_cmd(settings.microphone_mute),
 	{ locked = true, description = "Toggle microphone mute" }
 )
 hl.bind(
@@ -136,7 +148,8 @@ hl.bind(
 )
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Previous track" })
 
--- Keypad microphone button; change mute directly, independent of the OSD server.
-hl.bind("F13", hl.dsp.exec_cmd("pactl set-source-mute @DEFAULT_SOURCE@ toggle"), {
+-- Both microphone buttons change mute directly before asking for an OSD.
+hl.bind("F13", hl.dsp.exec_cmd(settings.microphone_mute), {
+	locked = true,
 	description = "Toggle microphone mute",
 })

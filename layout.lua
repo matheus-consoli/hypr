@@ -1,3 +1,5 @@
+local settings = require("settings")
+
 hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
 hl.workspace_rule({ workspace = "f[1]", gaps_out = 0, gaps_in = 0 })
 hl.window_rule({
@@ -19,18 +21,11 @@ hl.config({
 	}
 })
 
--- See https://wiki.hypr.land/Configuring/Layouts/Dwindle-Layout/ for more
-hl.config({
-	dwindle = {
-		smart_resizing = true,
-	},
-})
-
 -- See https://wiki.hypr.land/Configuring/Layouts/Master-Layout/ for more
 hl.config({
 	master = {
 		orientation = "center",
-		mfact = 0.50,
+		mfact = settings.master_ratio,
 
 		-- Preserve the primary window.
 		new_status = "slave",
@@ -50,7 +45,7 @@ hl.config({
 	},
 })
 
--- Master layout controls
+-- Master controls: J/K manage order, +/- set the ratio, Alt selects orientation.
 local master_bindings = {
 	{ "J",            "swapwithmaster master", "Promote window to master" },
 	{ "K",            "focusmaster previous",  "Toggle focus to master" },
@@ -61,34 +56,27 @@ local master_bindings = {
 	{ "CTRL + J",     "rollnext",              "Rotate master forward" },
 	{ "CTRL + K",     "rollprev",              "Rotate master backward" },
 
-	{ "CTRL + left",  "mfact -0.05",           "Shrink master" },
-	{ "CTRL + right", "mfact +0.05",           "Expand master" },
-	{ "CTRL + equal", "mfact exact 0.55",      "Reset master size" },
+	{ "CTRL + minus", "mfact -0.05",           "Shrink master area" },
+	{ "CTRL + equal", "mfact +0.05",           "Expand master area" },
+	{ "CTRL + 0",     "mfact exact " .. settings.master_ratio, "Reset master area to 50%" },
 
 	{ "ALT + left",   "orientationleft",       "Master on left" },
 	{ "ALT + right",  "orientationright",      "Master on right" },
-	{ "ALT + up",     "orientationcenter",     "Master in center" },
+	{ "ALT + up",     "orientationtop",        "Master at top" },
 	{ "ALT + down",   "orientationbottom",     "Master at bottom" },
+	{ "ALT + C",      "orientationcenter",     "Master in center" },
 
-	{ "CTRL + up",    "addmaster",             "Add master window" },
-	{ "CTRL + down",  "removemaster",          "Remove master window" },
+	{ "CTRL + Page_Up",   "addmaster",          "Add master window" },
+	{ "CTRL + Page_Down", "removemaster",       "Remove master window" },
 }
 
-local settings = require('settings')
 for _, binding in ipairs(master_bindings) do
 	hl.bind(
 		settings.mod .. " + " .. binding[1],
 		hl.dsp.layout(binding[2]),
-		{ description = binding[3] }
+		{ description = binding[3], repeating = binding[1] == "CTRL + minus" or binding[1] == "CTRL + equal" }
 	)
 end
-
--- See https://wiki.hypr.land/Configuring/Layouts/Scrolling-Layout/ for more
-hl.config({
-	scrolling = {
-		fullscreen_on_one_column = true,
-	},
-})
 
 ----------------
 ----  MISC  ----

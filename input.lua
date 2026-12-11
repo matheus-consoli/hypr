@@ -28,6 +28,6 @@ hl.gesture({
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/ for more
 hl.device({
 	name = "logitech-ergo-m575",
-	accel_profile = "adaptative",
+	accel_profile = "adaptive",
 	sensitivity = 0.99,
 })

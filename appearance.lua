@@ -34,8 +34,9 @@ hl.config({
 
 		blur = {
 			enabled = true,
-			-- Soften the desktop behind an open scratchpad.
-			special = true,
+			-- Keep every scratchpad backdrop clear on every monitor.
+			-- Individual translucent windows and layers can still use blur.
+			special = false,
 			size = 4,
 			passes = 1,
 			noise = 0.035,
