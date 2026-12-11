@@ -9,5 +9,8 @@ require("keybindings")
 require("rules")
 require("scratchpads")
 
+-- https://github.com/R3D2/hyprkeyhint
+require("hyprkeyhint")
+
 -- Companion service configuration stays here: hypridle.conf and hyprpaper.conf.
 -- Unused distribution examples are kept in old-reference/.

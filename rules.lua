@@ -23,6 +23,14 @@ hl.window_rule({
 	},
 })
 
+-- Match the initial title so navigation does not stop identifying Little Zen.
+hl.window_rule({
+	name = "little-zen-floating-centered",
+	match = { class = "^zen$", initial_title = "^Little Zen$" },
+	float = true,
+	center = true,
+})
+
 hl.window_rule({
 	-- Fix some dragging issues with XWayland
 	name = "fix-xwayland-drags",
@@ -70,4 +78,36 @@ hl.window_rule({
 	name = "tone3000-float",
 	match = { class = "^TONE3000$" },
 	float = true,
+})
+
+-- Open the macropad editor at its requested desktop size.
+hl.window_rule({
+	name = "sdcx-macropad-floating",
+	match = { class = "^Sdcxmacropad$" },
+	float = true,
+	center = true,
+})
+
+-- Flameshot's capture overlay must float without compositor effects.
+hl.window_rule({
+	name = "flameshot-overlay",
+	match = { class = "^(flameshot|org.flameshot.Flameshot)$" },
+	float = true,
+	pin = true,
+	decorate = false,
+	no_anim = true,
+	no_blur = true,
+	no_shadow = true,
+	border_size = 0,
+	rounding = 0,
+})
+
+-- Portal dialogs otherwise tile beneath floating scratchpad windows.
+hl.window_rule({
+	name = "portal-file-chooser-floating",
+	match = { class = "^xdg-desktop-portal-gtk$" },
+	float = true,
+	center = true,
+	size = { "monitor_w * 0.60", "monitor_h * 0.70" },
+	focus_on_activate = true,
 })

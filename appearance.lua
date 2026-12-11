@@ -6,7 +6,7 @@ hl.config({
 		border_size = 2,
 
 		col = {
-			active_border = { colors = { "rgba(89b4faee)", "rgba(cba6f7ee)" }, angle = 45 },
+			active_border = "rgba(89b4faee)",
 			inactive_border = "rgba(59595988)",
 		},
 
@@ -15,8 +15,6 @@ hl.config({
 
 		-- Please see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Tearing/ before you turn this on
 		allow_tearing = false,
-
-		layout = "dwindle",
 	},
 
 	decoration = {
@@ -36,8 +34,11 @@ hl.config({
 
 		blur = {
 			enabled = true,
-			size = 8,
-			passes = 3,
+			-- Soften the desktop behind an open scratchpad.
+			special = true,
+			size = 4,
+			passes = 1,
+			noise = 0.035,
 			new_optimizations = true,
 			vibrancy = 0.1696,
 		},
@@ -50,7 +51,6 @@ hl.config({
 
 -- Animation curves and transitions.
 hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
-hl.curve("easeInOutCubic", { type = "bezier", points = { { 0.65, 0.05 }, { 0.36, 1 } } })
 hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1 } } })
 hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
@@ -61,7 +61,7 @@ hl.curve("easy", { type = "spring", mass = 1, stiffness = 238.1191, dampening = 
 hl.animation({ leaf = "global", enabled = true, speed = 10, bezier = "default" })
 
 hl.animation({ leaf = "windows", enabled = true, speed = 4.79, spring = "easy" })
-hl.animation({ leaf = "windowsIn", enabled = true, speed = 4.1, spring = "easy", style = "popin 87%" })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 4.1, spring = "easy", style = "popin 96%" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.49, bezier = "linear", style = "popin 87%" })
 hl.animation({ leaf = "fadeIn", enabled = true, speed = 1.73, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.46, bezier = "almostLinear" })
